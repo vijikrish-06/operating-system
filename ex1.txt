@@ -1,0 +1,236 @@
+[24bcs033@mepcolinux os]$cat ex1.c
+#include<stdio.h>
+#include<unistd.h>
+#include<sys/wait.h>
+int main()
+{
+   int pid;
+   printf("P1 : PID=%d\t PPID=%d\n", getpid(),getppid());
+   pid=fork();
+   if(pid==0){
+      printf("P2 :PID=%d\t PPID=%d\n", getpid(),getppid());
+   }
+   else{
+      wait(NULL);
+      pid=fork();
+      if(pid==0){
+	 printf("P3 : PID=%d\t PPID=%d\n", getpid(),getppid());
+	 pid=fork();
+	 if(pid==0){
+	    printf("P4: PID=%d\t PPID=%d\n",getpid(),getppid());
+	 }
+	 else{
+	    wait(NULL);
+	    pid=fork();
+	    if(pid==0){
+	       printf("P5 :PID=%d\t PPID=%d\n",getpid(),getppid());
+	    }
+	    else{
+	       wait(NULL);
+	    }
+	 }
+      }
+      else{
+	 wait(NULL);
+      }
+      return 0;
+   }
+}
+
+[24bcs033@mepcolinux os]$cc ex1.c
+[24bcs033@mepcolinux os]$./a.out
+P1 : PID=192889	 PPID=192742
+P2 :PID=192890	 PPID=192889
+P3 : PID=192891	 PPID=192889
+P4: PID=192892	 PPID=192891
+P5 :PID=192893	 PPID=192891
+[24bcs033@mepcolinux os]$cat sp.c
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+int main()
+{
+    char str[100];
+    int i, vowels = 0, special = 0;
+    pid_t child1, child2;
+
+    printf("Enter a string: ");
+    fgets(str, sizeof(str), stdin);
+
+    child1 = fork();
+
+    if(child1 == 0)
+    {
+        printf("\n Child Process P2 \n");
+        printf("PID  : %d\n", getpid());
+        printf("PPID : %d\n", getppid());
+
+        for(i = 0; str[i] != '\0'; i++)
+        {
+            if(str[i]=='a'||str[i]=='e'||str[i]=='i'||str[i]=='o'||str[i]=='u'||
+               str[i]=='A'||str[i]=='E'||str[i]=='I'||str[i]=='O'||str[i]=='U')
+            {
+                vowels++;
+            }
+        }
+
+        printf("Number of vowels = %d\n", vowels);
+    }
+    else
+    {
+        wait(NULL);
+
+        child2 = fork();
+
+        if(child2 == 0)
+        {
+            printf("\n Child Process P3\n");
+            printf("PID  : %d\n", getpid());
+            printf("PPID : %d\n", getppid());
+
+            for(i = 0; str[i] != '\0'; i++)
+            {
+                if((str[i]<'A'||str[i]>'Z') &&
+                   (str[i]<'a'||str[i]>'z') &&
+                   (str[i]<'0'||str[i]>'9') &&
+                   str[i] != ' ' &&
+                   str[i] != '\n')
+                {
+                    special++;
+                }
+            }
+
+            printf("Number of special characters = %d\n", special);
+        }
+        else
+        {
+            wait(NULL);
+
+            printf("\n Parent Process P1\n");
+            printf("PID  : %d\n", getpid());
+            printf("PPID : %d\n", getppid());
+        }
+    }
+
+    return 0;
+}
+
+[24bcs033@mepcolinux os]$cc sp.c
+[24bcs033@mepcolinux os]$./a.out
+Enter a string: Vijikrish
+
+ Child Process P2 
+PID  : 193464
+PPID : 193423
+Number of vowels = 3
+
+ Child Process P3
+PID  : 193465
+PPID : 193423
+Number of special characters = 0
+
+ Parent Process P1
+PID  : 193423
+PPID : 192742
+[24bcs033@mepcolinux os]$./a.out
+Enter a string: viji@12345
+
+ Child Process P2 
+PID  : 193535
+PPID : 193480
+Number of vowels = 2
+
+ Child Process P3
+PID  : 193536
+PPID : 193480
+Number of special characters = 1
+
+ Parent Process P1
+PID  : 193480
+PPID : 192742
+[24bcs033@mepcolinux os]$cat prime.c
+#include <stdio.h>
+#include <unistd.h>
+#include<sys/types.h>
+#include <sys/wait.h>
+
+int main() {
+    pid_t child;
+    int a[20], n, i, j, prime, sum;
+
+    printf("Enter number of elements: ");
+    scanf("%d", &n);
+    printf("Enter array elements: ");
+    for(i = 0; i < n; i++) {
+        scanf("%d", &a[i]);
+    }
+
+    child = fork();
+    if(child == -1) {
+        printf("Process creation failed\n");
+    }
+    else if(child == 0) {
+        printf("\nChild Process p2\n");
+        printf("PID: %d\nPPID: %d\n", getpid(), getppid());
+        printf("Perfect Numbers: ");
+        
+        for(i = 0; i < n; i++) {
+            sum = 0; 
+            for(j = 1; j <= a[i] / 2; j++) { 
+                if(a[i] % j == 0) {
+                    sum += j;
+                }
+            }
+            if(sum == a[i] && a[i] > 0) {
+                printf("%d ", a[i]);
+            }
+        }
+        printf("\n");
+    }
+    else {
+        wait(NULL);
+        printf("\nParent Process\n");
+        printf("PID: %d\nPPID: %d\n", getpid(), getppid());
+        printf("Prime numbers are: ");
+        
+        for(i = 0; i < n; i++) {
+            prime = 1;
+            if(a[i] < 2) {
+                prime = 0;
+            }
+            for(j = 2; j * j <= a[i]; j++) {
+                if(a[i] % j == 0) {
+                    prime = 0;
+                    break;
+                }
+            }
+            if(prime == 1) {
+                printf("%d ", a[i]);
+            }
+        }
+        printf("\n");
+    }
+
+    return 0;
+}
+
+[24bcs033@mepcolinux os]$cc prime.c
+[24bcs033@mepcolinux os]$./a.out
+Enter number of elements: 3
+Enter array elements: 12 1 2
+
+Child Process p2
+PID: 194115
+PPID: 194093
+Perfect Numbers: 
+
+Parent Process
+PID: 194093
+PPID: 192742
+Prime numbers are: 2 
+[24bcs033@mepcolinux os]$exit
+exit
+
+Script done on Wednesday 22 July 2026 02:28:26 PM IST
